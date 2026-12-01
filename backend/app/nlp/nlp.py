@@ -37,7 +37,11 @@ def truth_social_pipeline(username:str, limit: int) -> PostProcessed:
                     post_id=item['post_id'],
                     timestamp=timestamp,
                     username=item['username'],
-                    content=item['content']
+                    content=item['content'],
+                    author_followers=item.get('author_followers'),
+                    likes=item.get('likes'),
+                    reposts=item.get('reposts'),
+                    replies=item.get('replies'),
                 )
                 raw_posts.append(raw_post)
             except Exception as e:

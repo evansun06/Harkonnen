@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, confloat
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 
 
 # ----------------------
@@ -11,6 +11,11 @@ class RawPost(BaseModel):
     timestamp: datetime
     username: str
     content: str
+    # Author-influence metrics (None = unknown; see app/nlp/influence.py)
+    author_followers: Optional[int] = None
+    likes: Optional[int] = None
+    reposts: Optional[int] = None
+    replies: Optional[int] = None
 
 
 # ----------------------
@@ -46,8 +51,21 @@ class PriceChanges(BaseModel):
 
 class PostProcessed(PostEntity):
     price_changes: List[PriceChanges]
+    influence_weight: float = 1.0
+
+
+class CompanySentiment(BaseModel):
+    """Sentiment toward one ticker, with posts weighted by author influence."""
+    ticker: str
+    weighted_sentiment: float      # influence-weighted mean of (positive - negative), in [-1, 1]
+    unweighted_sentiment: float    # plain mean, for comparison
+    post_count: int
+    author_count: int
+    total_influence: float         # sum of post weights behind this score
+
 
 class FrontEndReady(BaseModel):
-    one_day_influence_score: float
-    seven_day_influence_score: float
+    one_day_influence_score: float = 0.0
+    seven_day_influence_score: float = 0.0
     posts: List[PostProcessed]
+    company_sentiment: List[CompanySentiment] = []

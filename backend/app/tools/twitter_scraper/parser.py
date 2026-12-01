@@ -21,6 +21,9 @@ tweet_contents = {}
 KEY_CONTENT = "content" # content:str
 KEY_AUTHOR = "author"   # author:str
 KEY_DATE = "date"       # date:str (UTC standard)
+KEY_LIKES = "likes"     # likes:int (from the tweet's action bar aria-label)
+KEY_REPOSTS = "reposts" # reposts:int
+KEY_REPLIES = "replies" # replies:int
 
 START_POINT_OFFSET = 3 # start point offset (in lines)
 
@@ -38,15 +41,35 @@ RE_MENTION_HEADER = r'style="([^"]*)">'
 RE_MENTION_END = r"</a>"
 RE_HASHTAG_START = r"</span><span"
 RE_DIV = r"</div>"
+# action bar, e.g. aria-label="12 replies, 34 reposts, 567 likes, 8 bookmarks, 9012 views"
+RE_ENGAGEMENT_LABEL = r'aria-label="([^"]*\d[^"]*\b(?:likes?|reposts?|repl(?:y|ies))\b[^"]*)"'
+RE_ENGAGEMENT_COUNT = r"(\d[\d,]*)\s+(likes?|reposts?|repl(?:y|ies))\b"
 
 # returns a dictionary with the nested keys listed above
 def make_subdict() -> dict[str, str]:
     subdict = {
-        KEY_CONTENT: None, 
-        KEY_AUTHOR: None, 
-        KEY_DATE: None
+        KEY_CONTENT: None,
+        KEY_AUTHOR: None,
+        KEY_DATE: None,
+        KEY_LIKES: None,
+        KEY_REPOSTS: None,
+        KEY_REPLIES: None
     }
     return subdict
+
+# parses an action bar label into engagement counts
+# "12 replies, 34 reposts, 567 likes, ..." -> {replies: 12, reposts: 34, likes: 567}
+def get_engagement(label:str) -> dict[str, int]:
+    counts = {}
+    for number, kind in re.findall(RE_ENGAGEMENT_COUNT, label):
+        value = int(number.replace(",", ""))
+        if kind.startswith("like"):
+            counts[KEY_LIKES] = value
+        elif kind.startswith("repost"):
+            counts[KEY_REPOSTS] = value
+        else:
+            counts[KEY_REPLIES] = value
+    return counts
 
 # removes garbage from a string
 # garbage consists of
@@ -123,6 +146,10 @@ try:
             date = re.search(RE_DATETIME, line)
             if curr_id in tweet_contents and tweet_contents[curr_id][KEY_DATE] is None and date:
                 tweet_contents[curr_id][KEY_DATE] = get_date(line[date.start()+1:date.end()])
+
+            engagement = re.search(RE_ENGAGEMENT_LABEL, line)
+            if curr_id in tweet_contents and engagement and tweet_contents[curr_id].get(KEY_LIKES) is None:
+                tweet_contents[curr_id].update(get_engagement(engagement.group(1)))
 
             if re.search(RE_TWEET_INDICATOR, line) and found_starter: # BEGIN READ if starter information exists
                 reading = True

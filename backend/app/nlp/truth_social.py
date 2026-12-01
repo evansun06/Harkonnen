@@ -50,7 +50,11 @@ async def get_posts(user: str, max_posts):
                 post_id=status['id'],
                 timestamp=timestamp,
                 username=status['account']['username'],
-                content=status['content']
+                content=status['content'],
+                author_followers=status['account'].get('followers_count'),
+                likes=status.get('favourites_count'),
+                reposts=status.get('reblogs_count'),
+                replies=status.get('replies_count'),
             )
             raw_posts.append(raw_post)
         except Exception as e:

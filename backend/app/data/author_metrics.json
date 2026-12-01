@@ -1,0 +1,13 @@
+{
+    "_note": "Fallback follower counts used by app/nlp/influence.py when a post doesn't carry its own author_followers. Keys are case-insensitive usernames. Values are rounded approximations; weights are log-scaled, so being off by 2x changes a weight by only ~0.3. Update as needed.",
+    "as_of": "2026-12-01",
+    "accounts": {
+        "elonmusk":        { "followers": 220000000, "platform": "x" },
+        "sama":            { "followers": 4000000,   "platform": "x" },
+        "foxnews":         { "followers": 25000000,  "platform": "x" },
+        "nasa":            { "followers": 90000000,  "platform": "x" },
+        "tesla":           { "followers": 25000000,  "platform": "x" },
+        "openai":          { "followers": 4500000,   "platform": "x" },
+        "realdonaldtrump": { "followers": 10000000,  "platform": "truth_social" }
+    }
+}

@@ -8,6 +8,7 @@ from dataclasses import dataclass, asdict, field
 from typing import List, Optional, Any, Dict
 import pandas as pd
 from app.models.models import PostEntity, PostProcessed, PriceChanges, FrontEndReady
+from app.nlp.influence import influence_weight, aggregate_company_sentiment
 # !!!! call process_posts(List[PostEntity]) from outside this module !!!!
 # !!!! receives FrontEndReady object with all data filled in !!!!
 
@@ -48,7 +49,8 @@ def transform_list(posts: List[PostEntity]) -> FrontEndReady:
     out = FrontEndReady(
             one_day_influence_score=one_day_influence_score,
             seven_day_influence_score=seven_day_influence_score,
-            posts=processed_posts 
+            posts=processed_posts,
+            company_sentiment=aggregate_company_sentiment(processed_posts),
         )
 
     return out
@@ -75,15 +77,13 @@ def transform_post(post: PostEntity) -> tuple[PostProcessed, int, int, int]: # t
     start_date = dt - pd.Timedelta(days=1) # one day before
     end_date = dt + pd.Timedelta(days=10) # ten days later for more leeway
     
+    weight = influence_weight(post)
+
     if days_ago <= 7:   # if within 7 days, just do nothing lmao
         processed_post = PostProcessed(
-        post_id=post.post_id,
-        timestamp=post.timestamp,
-        username=post.username,
-        content=post.content,
-        sentiment=post.sentiment,
-        tickers=post.tickers,
-        price_changes=[]
+            **post.model_dump(),
+            price_changes=[],
+            influence_weight=weight,
         )
         return processed_post, 0, 0, 0
 
@@ -125,13 +125,9 @@ def transform_post(post: PostEntity) -> tuple[PostProcessed, int, int, int]: # t
         price_changes.append(price_change)
 
     processed_post = PostProcessed(
-        post_id=post.post_id,
-        timestamp=post.timestamp,
-        username=post.username,
-        content=post.content,
-        sentiment=post.sentiment,
-        tickers=post.tickers,
-        price_changes=price_changes
+        **post.model_dump(),
+        price_changes=price_changes,
+        influence_weight=weight,
     )
 
     return processed_post, total_one_predicts, total_seven_predicts, ticker_count

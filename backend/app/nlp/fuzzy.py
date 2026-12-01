@@ -63,13 +63,7 @@ def ticker_builder(post: PostSentiment):
         if alias in words:
             tickers.add(ticker)
     
-    return PostEntity(post_id=post.post_id,
-                      timestamp=post.timestamp,
-                      username=post.username,
-                      content=post.content,
-                      sentiment=post.sentiment,
-                      tickers=list(tickers)
-                     )
+    return PostEntity(**post.model_dump(), tickers=list(tickers))
 
 def build_all(everything):
     list_of_entities = []
