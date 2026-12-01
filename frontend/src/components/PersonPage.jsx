@@ -13,6 +13,8 @@ export default function PersonPage() {
   const [repostedPosts, setRepostedPosts] = useState(new Set());
   const [sortBy, setSortBy] = useState('newest');
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [showAllCompanies, setShowAllCompanies] = useState(false);
+  const COMPANY_PREVIEW_COUNT = 8;
   const NAME_TO_USERNAME = {
   'sam-altman': 'sama',
   'donald-trump': 'realDonaldTrump',
@@ -134,6 +136,24 @@ export default function PersonPage() {
 
   const getPercentColor = (value) => {
     return value >= 0 ? '#10b981' : '#ef4444';
+  };
+
+  // Company sentiment is in [-1, 1]: positive minus negative, weighted by author influence
+  const getSentimentColor = (value) => {
+    if (value > 0.05) return '#10b981';
+    if (value < -0.05) return '#ef4444';
+    return '#9ca3af';
+  };
+
+  const getSentimentLabel = (value) => {
+    if (value > 0.05) return 'Bullish';
+    if (value < -0.05) return 'Bearish';
+    return 'Neutral';
+  };
+
+  const formatSentiment = (value) => {
+    const sign = value > 0 ? '+' : '';
+    return `${sign}${value.toFixed(2)}`;
   };
 
   const getSortedPosts = () => {
@@ -408,6 +428,82 @@ export default function PersonPage() {
     percentLabel: {
       color: '#9ca3af'
     },
+    companySection: {
+      maxWidth: '1200px',
+      margin: '0 auto 3rem auto'
+    },
+    sectionTitle: {
+      fontFamily: 'Orbitron, monospace',
+      fontSize: '0.875rem',
+      color: '#9ca3af',
+      letterSpacing: '0.1em',
+      textTransform: 'uppercase',
+      marginBottom: '0.5rem'
+    },
+    sectionSubtitle: {
+      fontFamily: 'system-ui, sans-serif',
+      fontSize: '0.875rem',
+      color: '#71717a',
+      marginBottom: '1.25rem'
+    },
+    companyGrid: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+      gap: '1rem'
+    },
+    companyCard: {
+      background: 'linear-gradient(to right, #27272a, #262626)',
+      border: '1px solid #52525b',
+      borderRadius: '1rem',
+      padding: '1.25rem',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '0.75rem'
+    },
+    companyHeader: {
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'baseline'
+    },
+    companyScore: {
+      fontFamily: 'Orbitron, monospace',
+      fontSize: '1.75rem',
+      fontWeight: 'bold'
+    },
+    sentimentTrack: {
+      position: 'relative',
+      height: '6px',
+      background: '#3f3f46',
+      borderRadius: '3px'
+    },
+    sentimentCenter: {
+      position: 'absolute',
+      left: '50%',
+      top: '-3px',
+      width: '1px',
+      height: '12px',
+      background: '#71717a'
+    },
+    companyMeta: {
+      display: 'flex',
+      justifyContent: 'space-between',
+      fontSize: '0.75rem',
+      fontFamily: 'Orbitron, monospace',
+      color: '#9ca3af'
+    },
+    showAllButton: {
+      marginTop: '1rem',
+      background: 'transparent',
+      border: '1px solid #52525b',
+      color: '#e5e7eb',
+      padding: '0.5rem 1.25rem',
+      borderRadius: '0.5rem',
+      cursor: 'pointer',
+      fontSize: '0.75rem',
+      fontFamily: 'Orbitron, monospace',
+      letterSpacing: '0.05em',
+      textTransform: 'uppercase'
+    },
     loading: {
       textAlign: 'center',
       fontFamily: 'Orbitron, monospace',
@@ -547,6 +643,78 @@ export default function PersonPage() {
           </div>
         </div>
       </div>
+
+      {data.company_sentiment && data.company_sentiment.length > 0 && (
+        <div style={styles.companySection}>
+          <div style={styles.sectionTitle}>Company Sentiment</div>
+          <div style={styles.sectionSubtitle}>
+            Weighted by author influence (followers and engagement). Scale: −1 bearish to +1 bullish.
+          </div>
+
+          <div style={styles.companyGrid}>
+            {(showAllCompanies
+              ? data.company_sentiment
+              : data.company_sentiment.slice(0, COMPANY_PREVIEW_COUNT)
+            ).map((company) => {
+              const score = company.weighted_sentiment;
+              const color = getSentimentColor(score);
+              // Bar grows from the center toward the sentiment side
+              const barWidth = `${Math.min(Math.abs(score), 1) * 50}%`;
+              const barLeft = score >= 0 ? '50%' : `calc(50% - ${barWidth})`;
+
+              return (
+                <div key={company.ticker} style={styles.companyCard}>
+                  <div style={styles.companyHeader}>
+                    <div style={styles.ticker}>${company.ticker}</div>
+                    <span style={{ ...styles.companyMeta, color }}>
+                      {getSentimentLabel(score)}
+                    </span>
+                  </div>
+
+                  <div style={{ ...styles.companyScore, color }}>
+                    {formatSentiment(score)}
+                  </div>
+
+                  <div style={styles.sentimentTrack}>
+                    <div style={styles.sentimentCenter} />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        height: '100%',
+                        left: barLeft,
+                        width: barWidth,
+                        background: color,
+                        borderRadius: '3px'
+                      }}
+                    />
+                  </div>
+
+                  <div style={styles.companyMeta}>
+                    <span>Unweighted: {formatSentiment(company.unweighted_sentiment)}</span>
+                    <span>
+                      {company.post_count} post{company.post_count === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {data.company_sentiment.length > COMPANY_PREVIEW_COUNT && (
+            <button
+              style={styles.showAllButton}
+              onClick={() => setShowAllCompanies(!showAllCompanies)}
+              onMouseEnter={(e) => e.target.style.background = '#3f3f46'}
+              onMouseLeave={(e) => e.target.style.background = 'transparent'}
+            >
+              {showAllCompanies
+                ? 'Show fewer'
+                : `Show all ${data.company_sentiment.length} companies`}
+            </button>
+          )}
+        </div>
+      )}
 
       <div style={styles.postsContainer}>
         <div style={styles.sortContainer}>
